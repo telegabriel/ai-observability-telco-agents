@@ -1,0 +1,8 @@
+benchmark,tests,ops_job,best,best_model,median,models_70_plus,p10,p90
+srsRANBench,srsRAN open-source RAN software,Knowledge: RAN software,89.68,AT&T OTel 8.3B,79.3,74,63.03,84.0
+ORANBench,O-RAN architecture and specifications,Knowledge: open RAN,94.07,AT&T OTel 8.3B,75.3,57,56.69,86.0
+TeleQnA,Multiple-choice questions on telecom standards,Knowledge: answering engineers' questions,91.2,AT&T OTel 8.3B,75.1,57,51.13,83.2
+3GPP-TSG,Classify 3GPP documents by working group,Routing standards work,81.4,AT&T OTel 8.3B,43.0,2,25.42,59.0
+TeleMath,"Telecom maths: link budgets, throughput, signal processing",Planning calculations,87.4,AT&T OTel 8.3B,41.9,19,8.8,74.0
+TeleTables,Read tables in 3GPP specifications,Looking up parameters in specs,61.8,AT&T OTel 8.3B,29.4,0,19.87,41.0
+TeleLogs,Root cause of 5G throughput drops from drive-test logs and cell configuration,Troubleshooting (NOC root-cause analysis),96.3,AT&T OTel 8.3B,23.1,10,4.0,71.0

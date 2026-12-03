@@ -1,0 +1,7 @@
+provider,from_model,to_model,teleqna_change_pts,telelogs_change_pts,telelogs_from,telelogs_to
+OpenAI,GPT-5,GPT-5.1,-1.1,-62.0,78.0,16.0
+OpenAI,GPT-5.1,GPT-5.2,0.0,17.0,16.0,33.0
+Google,Gemini 2.5 Pro,Gemini 3 Pro,1.1,49.0,37.0,86.0
+Anthropic,Claude Opus 4.1,Claude Opus 4.5,2.2,-3.0,59.0,56.0
+Anthropic,Claude Opus 4.5,Claude Opus 4.6,-0.1,14.0,56.0,70.0
+xAI,Grok 4 Fast,Grok 4.1 Fast,-2.3,-4.0,75.0,71.0

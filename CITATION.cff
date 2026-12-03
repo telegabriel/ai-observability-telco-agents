@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this analysis, please cite it as below."
+title: "AI observability for network operations"
+authors:
+  - family-names: "Alcedo Ascencios"
+    given-names: "Gabriel"
+date-released: 2026-12-03
+url: "https://gabrielalcedo.com/projects/ai-observability"
+license: MIT

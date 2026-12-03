@@ -1,0 +1,17 @@
+group,group_note,model,label,telelogs,teleqna
+Telco-specialized,fine-tuned on telecom data,OTel-LLM-8.3B-QnA,AT&T OTel 8.3B,96.3,91.2
+Telco-specialized,fine-tuned on telecom data,LTM,SoftBank LTM,73.42,81.91
+Google,frontier,gemini-3-pro-preview,Gemini 3 Pro,86.0,82.9
+Google,frontier,gemini-3.1-pro-preview,Gemini 3.1 Pro,82.0,85.2
+Google,frontier,gemini-2.5-pro,Gemini 2.5 Pro,37.0,81.8
+Anthropic,frontier,claude-opus-4.6,Claude Opus 4.6,70.0,84.4
+Anthropic,frontier,claude-opus-4.5,Claude Opus 4.5,56.0,84.5
+Anthropic,frontier,claude-sonnet-4.5,Claude Sonnet 4.5,59.0,82.3
+OpenAI,three releases of one family,gpt-5,GPT-5,78.0,83.8
+OpenAI,three releases of one family,gpt-5.1,GPT-5.1,16.0,82.7
+OpenAI,three releases of one family,gpt-5.2,GPT-5.2,33.0,82.7
+xAI,frontier,grok-4-fast,Grok 4 Fast,75.0,83.6
+Open-weight,self-hostable,qwen3-235b-a22b-2507,Qwen3 235B,61.0,79.7
+Open-weight,self-hostable,llama-4-maverick,Llama 4 Maverick,35.0,80.2
+Open-weight,self-hostable,deepseek-v3-0324,DeepSeek V3,40.0,81.6
+Open-weight,self-hostable,qwen3-32b,Qwen3 32B,0.0,78.4

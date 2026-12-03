@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI observability for network operations – Gabriel Alcedo</title>
+<meta name="description" content="85 AI models on 7 open telecom benchmarks: knowledge scores don't predict root-cause accuracy, and upgrades can silently regress. What to observe before an AI agent touches the network.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a network-operations brief on trusting AI agents: finding first, then evidence, then what to monitor and what it is worth.
+   PICTURE: per-model dumbbells, telecom knowledge (navy) vs root-cause troubleshooting (amber), grouped by provider. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1620);--ink:light-dark(#16202c,#e8edf3);--mut:light-dark(#5d6b7b,#9aa8b8);--line:light-dark(#e3e8ee,#253242);--soft:light-dark(#f4f6f9,#17212d);--fix:light-dark(#1F3A5F,#7fa6d6);--mob:#E9A23B;--ok:light-dark(#1f8a7e,#4cc3b4);--bad:light-dark(#b4492f,#f08a70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.08;margin:0 0 14px;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:22px;line-height:1.25;margin:0 0 8px;text-wrap:balance}
+.sub{color:var(--mut);font-size:15px;margin:0 0 14px;max-width:75ch}
+.lede{font-size:18px;color:var(--mut);max-width:72ch;margin:0}
+.by{font-size:14px;color:var(--mut);margin:0 0 18px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px}
+.kpi{background:var(--soft);border-radius:14px;padding:16px 18px}
+.kpi b{display:block;font-size:clamp(24px,3vw,32px);line-height:1.15}
+.kpi span{font-size:14px;color:var(--mut)}
+.legend{display:flex;flex-wrap:wrap;gap:18px;font-size:14px;color:var(--mut);margin:0 0 10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px}
+.grp{margin-top:14px}
+.gh{display:flex;justify-content:space-between;gap:12px;font-size:13px;font-weight:700;color:var(--mut);border-bottom:2px solid var(--line);padding-bottom:4px}
+.gh span:last-child{font-weight:600}
+.row{display:grid;grid-template-columns:130px minmax(0,1fr) 92px;align-items:center;height:36px;border-bottom:1px solid var(--line)}
+.row .c{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .r{font-size:13px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.trk{position:relative;height:100%}
+.bar{position:absolute;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:var(--line)}
+.d{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid var(--bg)}
+.d.f{background:var(--fix)}.d.m{background:var(--mob)}.d.na{background:var(--bg);border:2px dashed var(--fix)}
+.win .r{color:var(--ok)}.win .bar{background:color-mix(in srgb,var(--ok) 45%,transparent)}
+.axis{display:grid;grid-template-columns:130px minmax(0,1fr) 92px;font-size:12px;color:var(--mut);margin-top:6px}
+.axis .t{position:relative;height:16px}.axis .t span{position:absolute;transform:translateX(-50%)}
+.note{font-size:14px;color:var(--mut)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:11px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.meter{display:inline-block;width:70px;height:8px;border-radius:4px;background:var(--line);vertical-align:middle;margin-right:8px;position:relative;overflow:hidden}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:var(--ok)}
+.lo{color:var(--bad);font-weight:700}
+.alt{background:var(--soft)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{background:var(--bg);border-radius:14px;padding:16px 18px;border:1px solid var(--line)}
+.card h3{margin:0 0 6px;font-size:17px}
+.card p{margin:0;font-size:15px;color:var(--mut)}
+.rank{display:inline-block;min-width:26px;height:26px;border-radius:50%;background:var(--fix);color:var(--bg);font-weight:700;font-size:13px;text-align:center;line-height:26px;margin-right:8px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
+ul{padding-left:20px;margin:8px 0}li{margin:6px 0}
+.src li{font-size:14px}.src a{color:var(--fix)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-120%);opacity:0;transition:opacity .15s;z-index:5}
+@media(max-width:760px){.kpis,.cards,.cols{grid-template-columns:1fr}.row,.axis{grid-template-columns:96px minmax(0,1fr) 70px}.row .c{font-size:13px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-weight:600}.stack td:empty{display:none}}
+
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:22px;border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--bg)}
+.calc h3{font-size:16px;margin:0 0 10px}
+.calc label{display:grid;grid-template-columns:minmax(0,1fr) 110px;align-items:center;gap:12px;font-size:14px;margin:8px 0}
+.calc input{font:16px Inter,system-ui,sans-serif;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:right;width:100%}
+.calc input:focus-visible{outline:3px solid var(--ok);outline-offset:1px}
+.out{display:flex;flex-direction:column;gap:12px;justify-content:center}
+.out div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.out span{color:var(--mut);font-size:14px}.out b{font-size:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.out .tot b{font-size:clamp(28px,4vw,38px)}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.card .sig{font-size:13px;color:var(--mut);margin-top:8px}
+.card code{font-size:12.5px;background:var(--soft);padding:1px 5px;border-radius:5px}
+.cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:900px){.calc,.cards3{grid-template-columns:1fr}}
+@media(max-width:600px){.calc label{grid-template-columns:minmax(0,1fr) 96px}}
+@media(max-width:760px){.row,.axis{grid-template-columns:124px minmax(0,1fr) 62px}.row .c{font-size:12.5px;white-space:normal;line-height:1.2}.row .r{font-size:12px}}
+@media(max-width:600px){.stack td{padding-inline-start:10.5em}.stack td::before{width:10em;margin-inline-start:-10.5em}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <p class="by">Gabriel Alcedo · AI observability for network operations · Data: GSMA Open Telco leaderboard, 85 models × 7 benchmarks (May 2026)</p>
+  <h1>An AI model can ace telecom exams and still miss the root cause. That's why AI agents in network operations need observability.</h1>
+  <p class="lede">I analyzed open benchmark scores for 85 AI models on seven telecom tasks. Knowledge tests are nearly solved, but troubleshooting a 5G throughput drop from real network data is where models spread out, and where a routine model upgrade can quietly fall apart. If you can't see how an AI agent performs on <i>your</i> tasks, release by release, you can't trust it with the network.</p>
+  <div class="kpis">
+    <div class="kpi"><b>16–96%</b><span>root-cause accuracy among the 28 models that score 80%+ on telecom knowledge</span></div>
+    <div class="kpi"><b>−62 points</b><span>root-cause accuracy from GPT-5 to GPT-5.1, while its knowledge score moved just −1.1</span></div>
+    <div class="kpi"><b>96% vs 86%</b><span>a small (8.3B) telco-tuned open model vs the best general model on root cause</span></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Telecom knowledge vs troubleshooting, same model (% correct)</h2>
+  <p class="sub">TeleQnA asks multiple-choice questions on telecom standards. TeleLogs asks the model to find the root cause of a 5G throughput drop from drive-test data and cell configuration. Right column: troubleshooting minus knowledge, in points.</p>
+  <div class="legend"><span><i style="background:var(--fix)"></i>Knowledge (TeleQnA)</span><span><i style="background:var(--mob)"></i>Troubleshooting (TeleLogs)</span><span><i style="background:var(--ok)"></i>Troubleshooting above knowledge</span></div>
+  <div id="chart"></div>
+  <div class="axis"><span></span><div class="t" id="ticks"></div><span></span></div>
+  <p class="note">16 of the 85 models, chosen to show each provider's leading and most-used models. All 85 are in the <a href="https://github.com/telegabriel/ai-observability-telco-agents">data</a>. Hover or tap a row for values.</p>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>Which network jobs AI is ready for: seven benchmarks, 85 models</h2>
+  <p class="sub">Sorted by median score. Knowledge tasks are crowded near the top; the tasks closest to operations (reading spec tables, maths, root cause) have low medians and a wide gap between leaders and the rest.</p>
+  <div class="scroll">
+  <table class="stack">
+    <thead><tr><th>Benchmark</th><th>What it tests</th><th>Network job</th><th>Median model</th><th class="n">Best</th><th class="n">Models ≥70%</th></tr></thead>
+    <tbody id="bench"></tbody>
+  </table>
+  </div>
+  <p class="note">Best score on every benchmark is AT&amp;T's OTel-LLM-8.3B, an open model fine-tuned on telecom data. GSMA separately reports that top models score under 30 on TeleYAML, which turns plain-language intents into network configuration.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Same vendor, next version: knowledge flat, troubleshooting swings</h2>
+  <p class="sub">Change in points between consecutive releases on the leaderboard. A general knowledge score would have approved every one of these upgrades.</p>
+  <div class="scroll">
+  <table class="stack">
+    <thead><tr><th>Provider</th><th>Upgrade</th><th class="n">Knowledge change</th><th class="n">Troubleshooting change</th><th class="n">Troubleshooting score</th></tr></thead>
+    <tbody id="ver"></tbody>
+  </table>
+  </div>
+  <p class="note">A swing like GPT-5 → GPT-5.1 can come from the model, the prompt format or the evaluation harness. In production you'd want to know which, and that's exactly what tracing each call makes visible.</p>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>Six signals to observe before an AI agent touches the network</h2>
+  <p class="sub">Ranked by how directly they protect service. Each maps to telemetry that the OpenTelemetry GenAI conventions (in development) already name, so it fits the observability stack operators run today.</p>
+  <div class="cards">
+    <div class="card"><h3><span class="rank">1</span>Accuracy on your own incidents</h3><p>Keep a golden set of resolved tickets with confirmed root causes and score the agent per task. Public knowledge scores don't predict troubleshooting: 28 models clear 80% on knowledge, and their root-cause accuracy runs from 16% to 96%.</p><p class="sig">Signal: accuracy per task, technology and vendor · eval results attached to each run</p></div>
+    <div class="card"><h3><span class="rank">2</span>A regression gate on every change</h3><p>Re-run the golden set whenever the model, prompt or tools change, and block the release if root-cause accuracy drops. GPT-5 → 5.1 lost 62 points on troubleshooting with knowledge flat.</p><p class="sig">Signal: <code>gen_ai.request.model</code>, <code>gen_ai.response.model</code>, prompt version on every span</p></div>
+    <div class="card"><h3><span class="rank">3</span>Valid, usable output</h3><p>Track the share of answers that parse into the expected cause, schema or config. Six models score 0% on TeleLogs; a zero can mean unreadable answers as much as wrong ones, and both break automation. Intent-to-configuration tops out under 30%.</p><p class="sig">Signal: parse / schema-validation rate · guardrail results</p></div>
+    <div class="card"><h3><span class="rank">4</span>Knowing when not to answer</h3><p>Measure how often the agent escalates, and how often engineers override it. An agent that says "not sure" and hands over is safer than one that guesses on a live outage.</p><p class="sig">Signal: abstention rate · human override rate · time to human handoff</p></div>
+    <div class="card"><h3><span class="rank">5</span>Cost and latency per resolved incident</h3><p>Count tokens, calls and seconds per diagnosis, not per request. A small telco-tuned model beat every frontier model on root cause, so the cheapest accurate option may not be the biggest.</p><p class="sig">Signal: <code>gen_ai.usage.input_tokens</code>, <code>output_tokens</code>, operation duration</p></div>
+    <div class="card"><h3><span class="rank">6</span>Drift as the network changes</h3><p>New vendors, software loads and spectrum change what logs look like. Watch accuracy by cluster over time and refresh the golden set after every major network change.</p><p class="sig">Signal: accuracy trend by region, vendor and release · input distribution shift</p></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Business outcome: observability decides whether the agent saves time or costs it</h2>
+  <p class="sub">Every correct diagnosis saves engineer time; every wrong one sends a team after the wrong cause. Below a break-even accuracy, the agent costs more than it saves. Illustrative model: change the inputs to your operation.</p>
+  <div class="calc">
+    <div>
+      <h3>Inputs</h3>
+      <label>Incidents a month handled by the AI agent<input id="i1" type="number" min="0" step="100" value="1000"></label>
+      <label>Root-cause accuracy today (%)<input id="i2" type="number" min="0" max="100" step="1" value="78"></label>
+      <label>Engineer minutes saved per correct diagnosis<input id="i3" type="number" min="0" step="5" value="40"></label>
+      <label>Engineer minutes lost per wrong diagnosis<input id="i4" type="number" min="0" step="5" value="60"></label>
+      <label>Loaded engineer cost per hour ($)<input id="i5" type="number" min="0" step="5" value="90"></label>
+      <label>Accuracy after an unnoticed regression (%)<input id="i6" type="number" min="0" max="100" step="1" value="16"></label>
+    </div>
+    <div class="out">
+      <div><span>Break-even accuracy</span><b id="o1"></b></div>
+      <div><span>Net engineer hours a month</span><b id="o2"></b></div>
+      <div class="tot"><span>Net value a month</span><b id="o3"></b></div>
+      <div><span>Net value a month after the regression</span><b id="o4"></b></div>
+      <p class="note">Net minutes = incidents × (accuracy × minutes saved − (1 − accuracy) × minutes lost). Break-even = minutes lost ÷ (saved + lost). The defaults use GPT-5's 78% and GPT-5.1's 16% on TeleLogs; the time and cost figures are assumptions, not measurements.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap cols">
+  <div>
+    <h2>Method and caveats</h2>
+    <p class="note"><b>Open data, one snapshot.</b> Scores for 85 models on seven benchmarks come from the GSMA Open Telco leaderboard dataset (Apache-2.0), as mirrored on May 6, 2026. The average column is the plain mean of the seven scores. Every derived figure is reproducible with <code>scripts/analyze.py</code>.</p>
+    <p class="note"><b>Benchmarks aren't production.</b> TeleLogs is synthetic: drive-test data and cell configuration with a choice among eight root causes, focused on downlink throughput below 600 Mbps. Real incidents are messier, which is the argument for testing on your own tickets.</p>
+    <p class="note"><b>Scores depend on the harness.</b> Prompt format and answer parsing affect results; Claude Sonnet 4.6's 44.8% on TeleQnA, far below its predecessor's 82.3%, is more likely an evaluation issue than lost knowledge. That is itself the point: measure the whole pipeline, not the model in isolation.</p>
+    <p class="note"><b>Next level.</b> Run the open GSMA evaluation suite against a candidate agent with OpenTelemetry tracing turned on, and compare benchmark accuracy with accuracy on a sample of your own resolved tickets.</p>
+  </div>
+  <div>
+    <h2>Sources</h2>
+    <ul class="src">
+      <li>GSMA, <a href="https://huggingface.co/datasets/GSMA/leaderboard">Open Telco Leaderboard Scores</a> (Hugging Face dataset, Apache-2.0), via the <a href="https://benchmarklist.com/benchmarks/gsma_open_telco/">BenchmarkList mirror</a>, sampled May 6, 2026</li>
+      <li>GSMA, <a href="https://www.gsma.com/newsroom/article/gsma-open-telco-llm-benchmarks-ranks-frontier-ai-models-for-telco-ai-revealing-critical-gap-in-network-automation-readiness/">Open-Telco LLM Benchmarks ranks frontier AI models for Telco AI</a>, Nov 3, 2025 (TeleYAML, hybrid architecture)</li>
+      <li>GSMA benchmark datasets: <a href="https://huggingface.co/datasets/GSMA/ot_sample_data">ot_sample_data</a> and ot-full (task descriptions)</li>
+      <li>Sana et al., <a href="https://arxiv.org/abs/2507.21974">Reasoning Language Models for Root Cause Analysis in 5G Wireless Networks</a> (TeleLogs), 2025; <a href="https://huggingface.co/datasets/netop/TeleLogs">TeleLogs dataset card</a></li>
+      <li>OTel team, <a href="https://arxiv.org/abs/2610.07766">OTel: Open Telco AI Datasets, Benchmarks, and Models</a> (AT&amp;T OTel-LLM models), 2026</li>
+      <li>OpenTelemetry, <a href="https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-spans/">Semantic conventions for generative AI spans</a> (Development status) and <a href="https://opentelemetry.io/blog/2026/genai-observability/">GenAI observability with OpenTelemetry</a>, 2026</li>
+    </ul>
+    <p class="note">Benchmark scores belong to GSMA and the model evaluators; analysis and charts by Gabriel Alcedo Ascencios.</p>
+  </div>
+</div></section>
+<div class="tip" id="tip"></div>
+<script>
+{
+/*DATA featured*/const featured=[["Telco-specialized", "fine-tuned on telecom data", "OTel-LLM-8.3B-QnA", "AT&T OTel 8.3B", 96.3, 91.2], ["Telco-specialized", "fine-tuned on telecom data", "LTM", "SoftBank LTM", 73.42, 81.91], ["Google", "frontier", "gemini-3-pro-preview", "Gemini 3 Pro", 86.0, 82.9], ["Google", "frontier", "gemini-3.1-pro-preview", "Gemini 3.1 Pro", 82.0, 85.2], ["Google", "frontier", "gemini-2.5-pro", "Gemini 2.5 Pro", 37.0, 81.8], ["Anthropic", "frontier", "claude-opus-4.6", "Claude Opus 4.6", 70.0, 84.4], ["Anthropic", "frontier", "claude-opus-4.5", "Claude Opus 4.5", 56.0, 84.5], ["Anthropic", "frontier", "claude-sonnet-4.5", "Claude Sonnet 4.5", 59.0, 82.3], ["OpenAI", "three releases of one family", "gpt-5", "GPT-5", 78.0, 83.8], ["OpenAI", "three releases of one family", "gpt-5.1", "GPT-5.1", 16.0, 82.7], ["OpenAI", "three releases of one family", "gpt-5.2", "GPT-5.2", 33.0, 82.7], ["xAI", "frontier", "grok-4-fast", "Grok 4 Fast", 75.0, 83.6], ["Open-weight", "self-hostable", "qwen3-235b-a22b-2507", "Qwen3 235B", 61.0, 79.7], ["Open-weight", "self-hostable", "llama-4-maverick", "Llama 4 Maverick", 35.0, 80.2], ["Open-weight", "self-hostable", "deepseek-v3-0324", "DeepSeek V3", 40.0, 81.6], ["Open-weight", "self-hostable", "qwen3-32b", "Qwen3 32B", 0.0, 78.4]];/*END featured*/
+/*DATA benchmarks*/const benchmarks=[["srsRANBench", "srsRAN open-source RAN software", "Knowledge: RAN software", 89.68, "AT&T OTel 8.3B", 79.3, 74, 63.03, 84.0], ["ORANBench", "O-RAN architecture and specifications", "Knowledge: open RAN", 94.07, "AT&T OTel 8.3B", 75.3, 57, 56.69, 86.0], ["TeleQnA", "Multiple-choice questions on telecom standards", "Knowledge: answering engineers' questions", 91.2, "AT&T OTel 8.3B", 75.1, 57, 51.13, 83.2], ["3GPP-TSG", "Classify 3GPP documents by working group", "Routing standards work", 81.4, "AT&T OTel 8.3B", 43.0, 2, 25.42, 59.0], ["TeleMath", "Telecom maths: link budgets, throughput, signal processing", "Planning calculations", 87.4, "AT&T OTel 8.3B", 41.9, 19, 8.8, 74.0], ["TeleTables", "Read tables in 3GPP specifications", "Looking up parameters in specs", 61.8, "AT&T OTel 8.3B", 29.4, 0, 19.87, 41.0], ["TeleLogs", "Root cause of 5G throughput drops from drive-test logs and cell configuration", "Troubleshooting (NOC root-cause analysis)", 96.3, "AT&T OTel 8.3B", 23.1, 10, 4.0, 71.0]];/*END benchmarks*/
+/*DATA version_changes*/const version_changes=[["OpenAI", "GPT-5", "GPT-5.1", -1.1, -62.0, 78.0, 16.0], ["OpenAI", "GPT-5.1", "GPT-5.2", 0.0, 17.0, 16.0, 33.0], ["Google", "Gemini 2.5 Pro", "Gemini 3 Pro", 1.1, 49.0, 37.0, 86.0], ["Anthropic", "Claude Opus 4.1", "Claude Opus 4.5", 2.2, -3.0, 59.0, 56.0], ["Anthropic", "Claude Opus 4.5", "Claude Opus 4.6", -0.1, 14.0, 56.0, 70.0], ["xAI", "Grok 4 Fast", "Grok 4.1 Fast", -2.3, -4.0, 75.0, 71.0]];/*END version_changes*/
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const MAX=100,p=v=>(v/MAX*100).toFixed(2);
+const groups=[];featured.forEach(([g,n,,l,a,b])=>{let G=groups.find(x=>x.k===g);if(!G)groups.push(G={k:g,n,rows:[]});G.rows.push([l,a,b])});
+$('chart').innerHTML=groups.map(g=>`<div class="grp"><div class="gh"><span>${esc(g.k)}</span><span>${esc(g.n)}</span></div>`+g.rows.map(([c,a,b])=>{
+  const lo=Math.min(a,b),hi=Math.max(a,b),d=a-b;
+  return `<div class="row${d>0?' win':''}" data-t="${esc(c)}: troubleshooting ${a.toFixed(0)}% · knowledge ${b.toFixed(0)}%"><div class="c">${esc(c)}</div><div class="trk"><div class="bar" style="left:${p(lo)}%;width:${(p(hi)-p(lo))}%"></div><div class="d f" style="left:${p(b)}%"></div><div class="d m" style="left:${p(a)}%"></div></div><div class="r${d<=-40?' lo':''}">${d>0?'+':''}${d.toFixed(0)} pts</div></div>`}).join('')+`</div>`).join('');
+$('ticks').innerHTML=[0,25,50,75].map(t=>`<span style="left:${p(t)}%">${t}%</span>`).join('');
+$('bench').innerHTML=benchmarks.map(([b,t,j,best,bm,med,n70])=>`<tr><td><b>${esc(b)}</b></td><td>${esc(t)}</td><td>${esc(j)}</td><td><span class="meter"><i style="width:${med}%"></i></span>${med.toFixed(0)}%</td><td class="n">${best.toFixed(0)}%</td><td class="n${n70<=10?' lo':''}">${n70} of 85</td></tr>`).join('');
+const sg=v=>(v>0?'+':'')+v.toFixed(1);
+$('ver').innerHTML=version_changes.map(([pv,a,b,dq,dl,f,t])=>`<tr><td>${esc(pv)}</td><td><b>${esc(a)} → ${esc(b)}</b></td><td class="n">${sg(dq)}</td><td class="n ${dl<=-10?'lo':dl>=10?'pos':''}">${sg(dl)}</td><td class="n">${f.toFixed(0)}% → ${t.toFixed(0)}%</td></tr>`).join('');
+const tip=$('tip'),ch=$('chart');
+const show=(r,x,y)=>{tip.textContent=r.dataset.t;tip.style.left=x+'px';tip.style.top=(y+window.scrollY)+'px';tip.style.opacity=1};
+ch.addEventListener('mousemove',e=>{const r=e.target.closest('.row');if(r)show(r,e.clientX,e.clientY);else tip.style.opacity=0});
+ch.addEventListener('mouseleave',()=>tip.style.opacity=0);
+ch.addEventListener('click',e=>{const r=e.target.closest('.row');if(r){const b=r.getBoundingClientRect();show(r,b.left+b.width/2,b.top)}});
+const num=id=>Math.max(0,parseFloat($(id).value)||0);
+const money=v=>(v<0?'−':'')+'$'+Math.abs(Math.round(v)).toLocaleString('en-US');
+const hrs=v=>(v<0?'−':'')+Math.abs(Math.round(v)).toLocaleString('en-US')+' h';
+const net=(n,acc,s,l)=>n*(acc*s-(1-acc)*l);
+const calc=()=>{const n=num('i1'),a=Math.min(100,num('i2'))/100,s=num('i3'),l=num('i4'),c=num('i5'),r=Math.min(100,num('i6'))/100;
+ const be=(s+l)>0?l/(s+l):0, m=net(n,a,s,l), mr=net(n,r,s,l);
+ $('o1').textContent=(be*100).toFixed(0)+'%';
+ $('o2').textContent=hrs(m/60);$('o2').className=m<0?'neg':'pos';
+ $('o3').textContent=money(m/60*c);$('o3').className=m<0?'neg':'pos';
+ $('o4').textContent=money(mr/60*c);$('o4').className=mr<0?'neg':'pos'};
+['i1','i2','i3','i4','i5','i6'].forEach(id=>$(id).addEventListener('input',calc));calc();
+}
+</script>
+</body>
+</html>

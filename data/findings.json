@@ -1,0 +1,27 @@
+{
+ "models": 85,
+ "strong_knowledge_models": 28,
+ "strong_knowledge_telelogs_min": 16.0,
+ "strong_knowledge_telelogs_max": 96.3,
+ "teleqna_top10_range": [
+  83.0,
+  91.2
+ ],
+ "telelogs_under_50": 65,
+ "teleqna_under_50": 8,
+ "telelogs_zero": [
+  "qwen3-32b",
+  "deepseek-r1-0528",
+  "qwen3-8b",
+  "deepseek-v3p2",
+  "gemma3-1b",
+  "qwen2.5-0.5b"
+ ],
+ "corr_teleqna_telelogs": 0.57,
+ "corr_teleqna_telelogs_strong": 0.58,
+ "best_general_telelogs": [
+  "gemini-3-pro-preview",
+  86.0
+ ],
+ "otel_telelogs": 96.3
+}
