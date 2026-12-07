@@ -7,7 +7,7 @@ An analysis of open benchmark scores for **85 AI models on 7 telecom tasks** (GS
 leaderboard, May 2026), turned into six signals to monitor before an AI agent touches the network
 and a calculator for when an AI root-cause agent saves time or costs it.
 
-- **Live page:** https://gabrielalcedo.com/projects/ai-observability
+- **Live page:** https://gabrielalcedo.com/library/ai-observability-telco-agents
 - **This repo's page (GitHub Pages):** https://telegabriel.github.io/ai-observability-telco-agents/
 
 ![Knowledge vs troubleshooting for leading AI models](images/cover.png)
